@@ -1,0 +1,40 @@
+.custom-node {
+  padding: 8px;
+  border: 1px solid #e6e6e6;
+  border-radius: 6px;
+  background: #fff;
+  min-width: 120px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+
+  .custom-node-delete-btn {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    padding: 0 4px;
+    height: auto;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    transition: none !important;
+    transform: none !important;
+
+    &:hover,
+    &:focus,
+    &:active {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      transform: none !important;
+      transition: none !important;
+    }
+  }
+
+  .custom-node-label {
+    font-weight: 600;
+    color: #111;
+    padding-right: 20px;
+  }
+}
