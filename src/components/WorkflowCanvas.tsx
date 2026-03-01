@@ -9,14 +9,41 @@ import ReactFlow, {
   Controls,
   Handle,
   Position,
+  Node,
+  Edge,
+  Connection,
+  OnNodesChange,
+  OnEdgesChange,
+  ReactFlowInstance,
+  NodeChange,
+  EdgeChange,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
 import '../styles/WorkflowCanvas.scss';
+import type { JsonSchema } from './DynamicForm';
+
+interface WorkflowCanvasProps {
+  onNodeClick?: (node: Node | null) => void; // caller may cast to NodeData
+}
+
+export type NodeData = {
+  label?: string;
+  type?: string;
+  schema?: JsonSchema;
+  formData?: Record<string, unknown>;
+  onDelete?: (id: string) => void;
+  [key: string]: unknown;
+};
+
+interface WorkflowRef {
+  // use any to avoid mismatched shapes with reactflow Node definitions
+  getWorkflowData: () => any;
+}
 
 let id = 1;
 const getId = () => `node_${id++}`;
 
-const defaultSchemas = {
+const defaultSchemas: Record<string, JsonSchema> = {
   input: {
     properties: {
       label: { type: 'string', title: '标签' },
@@ -38,7 +65,7 @@ const defaultSchemas = {
 };
 
 // Custom node renderer with inline delete button
-const NodeWithDelete = ({ id, data }) => {
+const NodeWithDelete: React.FC<{id: string; data: NodeData}> = ({ id, data }) => {
   return (
     <div className="custom-node">
       <Handle type="target" position={Position.Left} id="top" isConnectable={true} />
@@ -51,7 +78,7 @@ const NodeWithDelete = ({ id, data }) => {
         icon={<DeleteOutlined style={{ fontSize: 12 }} />}
         onClick={(e) => {
           e.stopPropagation();
-          if (typeof data.onDelete === 'function') data.onDelete(id);
+          if (typeof data.onDelete === 'function') data.onDelete!(id);
         }}
       />
       <Handle type="source" position={Position.Right} id="bottom" isConnectable={true} />
@@ -61,15 +88,15 @@ const NodeWithDelete = ({ id, data }) => {
 
 const nodeTypes = { custom: NodeWithDelete };
 
-const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
-  const reactFlowWrapper = useRef(null);
-  const [reactFlowInstance, setReactFlowInstance] = useState(null);
-  const [nodes, setNodes] = useState([]);
-  const [edges, setEdges] = useState([]);
-  const [history, setHistory] = useState([]);
-  const [future, setFuture] = useState([]);
-  const nodesRef = useRef(nodes);
-  const edgesRef = useRef(edges);
+const WorkflowCanvas = forwardRef<WorkflowRef, WorkflowCanvasProps>(({ onNodeClick }, ref) => {
+  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+  const [reactFlowInstance, setReactFlowInstance] = useState<ReactFlowInstance | null>(null);
+  const [nodes, setNodes] = useState<Node[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+  const [history, setHistory] = useState<{ nodes: Node[]; edges: Edge[] }[]>([]);
+  const [future, setFuture] = useState<{ nodes: Node[]; edges: Edge[] }[]>([]);
+  const nodesRef = useRef<Node[]>(nodes);
+  const edgesRef = useRef<Edge[]>(edges);
 
   // 暴露获取工作流数据的方法给父组件
   useImperativeHandle(ref, () => ({
@@ -79,12 +106,8 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
         id: node.id,
         type: node.type,
         position: node.position,
-        data: {
-          label: node.data.label,
-          type: node.data.type,
-          schema: node.data.schema,
-          formData: node.data.formData,
-        },
+        // node.data may not strictly match NodeData; leave as-is
+        data: { ...(node.data as any) },
       }));
       // edges数据保持原样
       return {
@@ -95,19 +118,20 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
   }), [nodes, edges]);
 
   useEffect(() => {
-    const handler = (e) => {
-      const { id, data } = e.detail || {};
+    const handler = (e: Event) => {
+      const ev = e as CustomEvent<{ id?: string; data?: Record<string, unknown> }>;
+      const { id, data } = ev.detail || {};
       if (!id) return;
       // clone incoming data to avoid accidental shared references
       const safeData = data ? { ...data } : {};
       setNodes((nds) => nds.map(n =>
         n.id === id
-          ? { ...n, data: { ...n.data, formData: safeData } }
+          ? { ...n, data: { ...(n.data as NodeData), formData: safeData } }
           : n
       ));
     };
-    window.addEventListener('node-form-change', handler);
-    return () => window.removeEventListener('node-form-change', handler);
+    window.addEventListener('node-form-change', handler as EventListener);
+    return () => window.removeEventListener('node-form-change', handler as EventListener);
   }, []);
 
   // keep refs in sync
@@ -164,7 +188,7 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
 
   // keyboard delete/backspace to remove selected and ctrl/cmd+z to undo, ctrl/cmd+y to redo
   useEffect(() => {
-    const onKey = (ev) => {
+    const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Delete' || ev.key === 'Backspace') {
         deleteSelected();
       }
@@ -181,32 +205,32 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [deleteSelected, undo, redo]);
 
-  const onInit = (rfi) => setReactFlowInstance(rfi);
+  const onInit = (rfi: ReactFlowInstance | null) => setReactFlowInstance(rfi);
 
-  const onNodesChange = useCallback((changes) => {
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
     // record history when nodes are removed or reset
-    const shouldRecord = changes.some((c) => c.type === 'remove' || c.type === 'reset');
+    const shouldRecord = changes.some((c: NodeChange) => ((c as { type?: string }).type === 'remove' || (c as { type?: string }).type === 'reset'));
     if (shouldRecord) pushHistory();
     setNodes((nds) => applyNodeChanges(changes, nds));
   }, [pushHistory]);
 
-  const onEdgesChange = useCallback((changes) => {
-    const shouldRecord = changes.some((c) => c.type === 'remove' || c.type === 'reset');
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    const shouldRecord = changes.some((c: EdgeChange) => ((c as { type?: string }).type === 'remove' || (c as { type?: string }).type === 'reset'));
     if (shouldRecord) pushHistory();
     setEdges((eds) => applyEdgeChanges(changes, eds));
   }, [pushHistory]);
 
-  const onConnect = useCallback((params) => {
+  const onConnect = useCallback((params: Connection) => {
     pushHistory();
     setEdges((eds) => addEdge(params, eds));
   }, [pushHistory]);
 
   // 初始化干净的formData - 根据schema属性创建
-  const initializeFormData = (schema) => {
-    const formData = {};
+  const initializeFormData = (schema: JsonSchema | undefined): Record<string, unknown> => {
+    const formData: Record<string, unknown> = {};
     if (schema && schema.properties) {
       Object.keys(schema.properties).forEach((key) => {
-        const fieldSchema = schema.properties[key];
+        const fieldSchema = schema.properties![key];
         // 根据字段类型初始化默认值
         switch (fieldSchema.type) {
           case 'boolean':
@@ -230,16 +254,18 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
   };
 
   const onDrop = useCallback(
-    (event) => {
+    (event: React.DragEvent<HTMLDivElement>) => {
       event.preventDefault();
-      const reactFlowBounds = reactFlowWrapper.current.getBoundingClientRect();
+      const reactFlowBounds = reactFlowWrapper.current?.getBoundingClientRect();
+      if (!reactFlowBounds || !reactFlowInstance) return;
       const data = event.dataTransfer.getData('application/reactflow');
       if (!data) return;
-      const tool = JSON.parse(data);
+      type Tool = { type: string; label?: string };
+      const tool = JSON.parse(data) as Tool;
       const position = reactFlowInstance.project({ x: event.clientX - reactFlowBounds.left, y: event.clientY - reactFlowBounds.top });
       pushHistory();
       const nodeSchema = defaultSchemas[tool.type] || { properties: {} };
-      const newNode = {
+      const newNode: Node<NodeData> = {
         id: getId(),
         type: 'custom',
         position,
@@ -248,7 +274,7 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
           type: tool.type, 
           schema: nodeSchema,
           formData: initializeFormData(nodeSchema),
-          onDelete: (id) => {
+          onDelete: (id: string) => {
             // will be replaced by actual removeNode via closure below
           } 
         },
@@ -258,13 +284,13 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
     [reactFlowInstance, pushHistory]
   );
 
-  const onDragOver = (event) => {
+  const onDragOver = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
   };
 
   // remove a node by id
-  const removeNode = useCallback((nodeId) => {
+  const removeNode = useCallback((nodeId: string) => {
     pushHistory();
     setNodes((nds) => nds.filter((n) => n.id !== nodeId));
     setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
@@ -289,8 +315,8 @@ const WorkflowCanvas = forwardRef(({ onNodeClick }, ref) => {
         edges={edges}
         nodeTypes={nodeTypes}
         onInit={onInit}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
+        onNodesChange={onNodesChange as OnNodesChange}
+        onEdgesChange={onEdgesChange as OnEdgesChange}
         onConnect={onConnect}
         onDrop={onDrop}
         onDragOver={onDragOver}

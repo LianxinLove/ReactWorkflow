@@ -7,12 +7,12 @@ import '../styles/Page3.scss';
  * 页面3组件
  * 包含调查问卷表单
  */
-const Page3 = () => {
+const Page3: React.FC = () => {
   // 表单数据状态
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
 
   // 弹窗状态
-  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
 
   /**
    * 显示弹窗
@@ -105,12 +105,12 @@ const Page3 = () => {
         ]}
       >
         <div>
-          <p><strong>满意度评分：</strong>{formData.satisfaction || '未评分'}</p>
-          <p><strong>反馈意见：</strong>{formData.feedback || '未填写'}</p>
+          <p><strong>满意度评分：</strong>{`${formData.satisfaction ?? '未评分'}`}</p>
+          <p><strong>反馈意见：</strong>{`${formData.feedback ?? '未填写'}`}</p>
           <p><strong>是否推荐：</strong>{formData.recommend ? '是' : '否'}</p>
-          <p><strong>访问日期：</strong>{formData.visitDate || '未选择'}</p>
-          <p><strong>兴趣爱好：</strong>{formData.interests && formData.interests.length > 0 ? formData.interests.join(', ') : '未选择'}</p>
-          <p><strong>使用频率：</strong>{formData.frequency || '未选择'}</p>
+          <p><strong>访问日期：</strong>{`${formData.visitDate ?? '未选择'}`}</p>
+          <p><strong>兴趣爱好：</strong>{Array.isArray(formData.interests) && formData.interests.length > 0 ? (formData.interests as string[]).join(', ') : '未选择'}</p>
+          <p><strong>使用频率：</strong>{`${formData.frequency ?? '未选择'}`}</p>
         </div>
       </Modal>
     </div>

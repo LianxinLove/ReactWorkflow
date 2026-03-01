@@ -1,7 +1,11 @@
 import { Navigate } from 'react-router-dom';
-import PropTypes from 'prop-types';
+import { ReactNode } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import '../styles/ProtectedRoute.scss';
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+}
 
 /**
  * 受保护的路由组件
@@ -9,7 +13,7 @@ import '../styles/ProtectedRoute.scss';
  * @param {Object} props - 组件属性
  * @param {ReactNode} props.children - 要保护的组件
  */
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
 
   // 显示加载状态
@@ -30,8 +34,6 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-ProtectedRoute.propTypes = {
-  children: PropTypes.node.isRequired,
-};
+// propTypes removed; using TypeScript types instead
 
 export default ProtectedRoute;

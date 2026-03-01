@@ -2,26 +2,48 @@ import React, { useState, useRef } from 'react';
 import { Input, Button, message, Modal } from 'antd';
 import { SaveOutlined, CopyOutlined, DownloadOutlined } from '@ant-design/icons';
 import Toolbox from '../components/Toolbox';
-import WorkflowCanvas from '../components/WorkflowCanvas';
+import WorkflowCanvas, { NodeData } from '../components/WorkflowCanvas';
 import DynamicForm from '../components/DynamicForm';
+import type { Node, Edge } from 'reactflow';
 import '../styles/WorkflowEditor.scss';
 
-const WorkflowEditor = () => {
-  const [selectedNode, setSelectedNode] = useState(null);
-  const [workflowName, setWorkflowName] = useState('');
-  const [workflowData, setWorkflowData] = useState(null);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [modalTitle, setModalTitle] = useState('');
-  const workflowCanvasRef = useRef(null);
+type Position = { x: number; y: number; };
 
-  const handleNodeClick = (node) => {
-    // clone to avoid shared references between nodes
-    if (node) {
+// Simplified selected node type containing id, data and position
+export type SelectedNode = {
+  id: string;
+  data: NodeData;
+  position: Position;
+  [key: string]: any;
+} | null;
+
+type WorkflowData = {
+  name: string;
+  timestamp: string;
+  nodes: Array<{ id: string; type: string; position: Position; data: NodeData }>;
+  edges: Edge[];
+  isTemplate?: boolean;
+};
+
+interface WorkflowRef { getWorkflowData: () => WorkflowData | null; }
+
+const WorkflowEditor: React.FC = () => {
+  const [selectedNode, setSelectedNode] = useState<SelectedNode>(null);
+  const [workflowName, setWorkflowName] = useState<string>('');
+  const [workflowData, setWorkflowData] = useState<WorkflowData | null>(null);
+  const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
+  const [modalTitle, setModalTitle] = useState<string>('');
+  const workflowCanvasRef = useRef<WorkflowRef | null>(null);
+
+  const handleNodeClick = (node: Node | null) => {
+    // convert to SelectedNode if possible
+    const sn = node as SelectedNode;
+    if (sn) {
       setSelectedNode({
-        ...node,
+        ...sn,
         data: {
-          ...node.data,
-          formData: { ...(node.data.formData || {}) },
+          ...sn.data,
+          formData: { ...(sn.data.formData || {}) },
         },
       });
     } else {
@@ -29,7 +51,7 @@ const WorkflowEditor = () => {
     }
   };
 
-  const handleNodeDataChange = (nodeId, newData) => {
+  const handleNodeDataChange = (nodeId: string, newData: Record<string, unknown>) => {
     // dispatch event so WorkflowCanvas updates its internal state
     window.dispatchEvent(
       new CustomEvent('node-form-change', { detail: { id: nodeId, data: { ...newData } } })
@@ -52,9 +74,9 @@ const WorkflowEditor = () => {
       return;
     }
     setWorkflowData({
+      ...data,
       name: workflowName,
       timestamp: new Date().toISOString(),
-      ...data,
     });
     setModalTitle(`工作流信息 - ${workflowName}`);
     setIsModalVisible(true);
@@ -71,10 +93,10 @@ const WorkflowEditor = () => {
       return;
     }
     setWorkflowData({
+      ...data,
       name: workflowName,
       timestamp: new Date().toISOString(),
       isTemplate: true,
-      ...data,
     });
     setModalTitle(`保存为模板 - ${workflowName}`);
     setIsModalVisible(true);
@@ -141,7 +163,7 @@ const WorkflowEditor = () => {
           <WorkflowCanvas 
             ref={workflowCanvasRef} 
             onNodeClick={handleNodeClick} 
-            onNodeDataChange={handleNodeDataChange} 
+            // onNodeDataChange is not a prop of WorkflowCanvas; data flows via events
           />
         </div>
       </div>
@@ -153,8 +175,8 @@ const WorkflowEditor = () => {
             <h3>{selectedNode.data.label || '未命名节点'}</h3>
             <DynamicForm
               key={selectedNode.id}
-              schema={selectedNode.data.schema}
-              data={selectedNode.data.formData}
+              schema={(selectedNode.data.schema || {}) as import('../components/DynamicForm').JsonSchema}
+              data={selectedNode.data.formData || {}}
               onChange={(newData) => handleNodeDataChange(selectedNode.id, newData)}
             />
           </div>

@@ -1,3 +1,4 @@
+import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import { ConfigProvider, Button } from 'antd';
 import { LogoutOutlined } from '@ant-design/icons';
@@ -24,7 +25,7 @@ function AppContent() {
    * 导航按钮点击处理函数
    * @param {string} path - 目标路由路径
    */
-  const handleNavigate = (path) => {
+  const handleNavigate = (path: string) => {
     navigate(path);
   };
 
@@ -140,7 +141,7 @@ function AppContent() {
  * 根应用组件
  * 重新组织路由结构，login独立出来
  */
-function RootApp() {
+function RootApp(): React.ReactElement {
   return (
     <Router>
       <Routes>

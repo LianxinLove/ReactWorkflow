@@ -1,18 +1,23 @@
 import React from 'react';
 import '../styles/Toolbox.scss';
 
-const tools = [
+interface Tool {
+  type: string;
+  label: string;
+}
+
+const tools: Tool[] = [
   { type: 'input', label: 'Input' },
   { type: 'transform', label: 'Transform' },
   { type: 'output', label: 'Output' },
 ];
 
-const onDragStart = (event, tool) => {
+const onDragStart = (event: React.DragEvent<HTMLDivElement>, tool: Tool) => {
   event.dataTransfer.setData('application/reactflow', JSON.stringify(tool));
   event.dataTransfer.effectAllowed = 'move';
 };
 
-const Toolbox = () => {
+const Toolbox: React.FC = () => {
   return (
     <div className="toolbox">
       <h3>工具箱</h3>

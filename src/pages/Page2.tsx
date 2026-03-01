@@ -7,12 +7,12 @@ import '../styles/Page2.scss';
  * 页面2组件
  * 包含联系信息表单
  */
-const Page2 = () => {
+const Page2: React.FC = () => {
   // 表单数据状态
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
 
   // 弹窗状态
-  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
 
   /**
    * 显示弹窗
@@ -88,10 +88,10 @@ const Page2 = () => {
         ]}
       >
         <div>
-          <p><strong>邮箱：</strong>{formData.email || '未填写'}</p>
-          <p><strong>电话：</strong>{formData.phone || '未填写'}</p>
-          <p><strong>地址：</strong>{formData.address || '未填写'}</p>
-          <p><strong>首选联系方式：</strong>{formData.contactMethod || '未选择'}</p>
+          <p><strong>邮箱：</strong>{`${formData.email ?? '未填写'}`}</p>
+          <p><strong>电话：</strong>{`${formData.phone ?? '未填写'}`}</p>
+          <p><strong>地址：</strong>{`${formData.address ?? '未填写'}`}</p>
+          <p><strong>首选联系方式：</strong>{`${formData.contactMethod ?? '未选择'}`}</p>
         </div>
       </Modal>
     </div>

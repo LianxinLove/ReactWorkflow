@@ -7,12 +7,12 @@ import '../styles/Page1.scss';
  * 页面1组件
  * 包含用户信息表单
  */
-const Page1 = () => {
+const Page1: React.FC = () => {
   // 表单数据状态
-  const [formData, setFormData] = useState({});
+  const [formData, setFormData] = useState<Record<string, unknown>>({});
 
   // 弹窗状态
-  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
 
   /**
    * 显示弹窗
@@ -85,9 +85,9 @@ const Page1 = () => {
         ]}
       >
         <div>
-          <p><strong>姓名：</strong>{formData.name || '未填写'}</p>
-          <p><strong>年龄：</strong>{formData.age || '未填写'}</p>
-          <p><strong>城市：</strong>{formData.city || '未填写'}</p>
+          <p><strong>姓名：</strong>{`${formData.name ?? '未填写'}`}</p>
+          <p><strong>年龄：</strong>{`${formData.age ?? '未填写'}`}</p>
+          <p><strong>城市：</strong>{`${formData.city ?? '未填写'}`}</p>
         </div>
       </Modal>
     </div>

@@ -1,4 +1,6 @@
-# React + Vite
+# React + Vite (TypeScript)
+
+This project has been migrated to **TypeScript**. All components and logic are now written in `.tsx`/`.ts` files and type-checked. Run `npm run type-check` after installing dependencies to verify the types.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

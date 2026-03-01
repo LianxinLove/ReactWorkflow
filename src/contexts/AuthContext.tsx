@@ -1,24 +1,43 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import PropTypes from 'prop-types';
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 /**
  * 认证上下文
  * 管理用户登录状态和用户信息
  */
-const AuthContext = createContext();
+
+// 用户信息类型
+export interface User {
+  username: string;
+  id: number;
+  role: string;
+  [key: string]: unknown;
+}
+
+// 上下文提供的数据结构
+export interface AuthContextType {
+  user: User | null;
+  isAuthenticated: boolean;
+  loading: boolean;
+  login: (username: string, password: string, rememberMe: boolean) => Promise<boolean>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 /**
  * 认证提供者组件
  * @param {Object} props - 组件属性
  * @param {ReactNode} props.children - 子组件
  */
-export const AuthProvider = ({ children }) => {
+type AuthProviderProps = { children: ReactNode };
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // 用户状态
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   // 登录状态
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   // 加载状态
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
 
   // 初始化时从 localStorage 恢复状态
   useEffect(() => {
@@ -46,7 +65,7 @@ export const AuthProvider = ({ children }) => {
    * @param {boolean} rememberMe - 是否记住账号
    * @returns {Promise<boolean>} 登录是否成功
    */
-  const login = async (username, password, rememberMe) => {
+  const login = async (username: string, password: string, rememberMe: boolean) => {
     // 模拟登录验证（实际项目中应调用API）
     if (username === 'admin' && password === '123456') {
       const userData = { username, id: 1, role: 'admin' };
@@ -89,18 +108,16 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-AuthProvider.propTypes = {
-  children: PropTypes.node.isRequired,
-};
+// PropTypes removed since we use TypeScript
 
 /**
  * 使用认证上下文的钩子
  * @returns {Object} 认证上下文值
  */
-export const useAuth = () => {
+export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth 必须在 AuthProvider 内部使用');
   }
-  return context;
+  return context as AuthContextType;
 };

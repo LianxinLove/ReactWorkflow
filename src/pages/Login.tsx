@@ -9,9 +9,9 @@ import '../styles/Login.scss';
  * 登录页面组件
  * 扁平化、简约设计
  */
-const Login = () => {
+const Login: React.FC = () => {
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<boolean>(false);
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -44,10 +44,10 @@ const Login = () => {
    * 表单提交处理
    * @param {Object} values - 表单值
    */
-  const onFinish = async (values) => {
+  const onFinish = async (values: Record<string, unknown>) => {
     setLoading(true);
     try {
-      const success = await login(values.username, values.password, values.remember);
+      const success = await login(values.username as string, values.password as string, Boolean(values.remember));
       if (success) {
         message.success('登录成功！');
         navigate('/');
